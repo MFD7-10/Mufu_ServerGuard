@@ -1,0 +1,53 @@
+# ============ 扫描 ============
+scan:
+  #   - 单个 .jar 文件:  plugins/Foo.jar
+  #   - 一个目录:        plugins/     (会自动展开其中的所有 .jar)
+  jars: "F:/bd/plugins/"
+  # 展开目录时是否递归扫描子目录(默认 true)
+  recursive: true
+  # 报告格式: console | json | html
+  format: console
+  # 报告输出文件(json/html 使用;console 忽略)。留空表示 json 打印到控制台、html 写 report.html
+  out: ""
+  # 控制台输出编码: UTF-8 | GBK
+  console_encoding: GBK
+
+# ============ AI 分析 ============
+ai:
+  # 是否启用 AI 分析
+  enabled: true
+  # 后端模式: http(纯 Java 调用 OpenAI 兼容 API,默认,无需 Python) | mock(本地模拟,无需网络/密钥)
+  mode: http
+  base_url: https://api.deepseek.com
+  model: deepseek-v4-pro
+  # API Key。留空则回退读取环境变量 OPENAI_API_KEY(推荐用环境变量,避免密钥入库)
+  api_key: "sk-857fa6eeb0d04d1988b2aa9cb7cb85b8"
+  # 每次发送的请求数,控制成本与限流
+  batch_size: 8
+  # 单次 API 调用超时(秒)
+  timeout_seconds: 120
+
+  # 透传给后端的额外请求参数。不同后端按需填写,留空即可。
+  extra_params:
+    reasoning_effort: high
+    thinking:
+      type: enabled
+
+# ============ 运行时网络监控(monitor 模式)============
+# 用法:先把本工具作为 -javaagent 挂到服务器 JVM 采集网络事件(见 --emit-agent-cmd),
+# 运行一段时间后再用 --monitor <log> 或把下面 enabled 设 true 来分析日志。
+# 边界:只能捕获 Java 层外连;native 加固后门若走原生 socket 抓不到。
+monitor:
+  # 是否默认进入监控分析模式(也可用命令行 --monitor <log> 触发)
+  enabled: false
+  # Agent 写、主工具读的网络事件日志路径
+  log_path: mufu-net-events.json
+  # 域名 allowlist(降噪:官方/常见 CDN 视为 INFO,支持 *. 通配子域)
+  allowlist:
+    - "*.mojang.com"
+    - "*.minecraft.net"
+    - "*.spigotmc.org"
+    - "*.papermc.io"
+    - "*.github.com"
+    - "*.githubusercontent.com"
+
