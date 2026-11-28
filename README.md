@@ -7,7 +7,7 @@ Minecraft 插件后门检测工具。开源、免费、本地运行,不含任何
 - **静态扫描**:分析插件 JAR 的字节码,找出偷偷提权、隐蔽执行命令、访问敏感资源(文件/网络/进程/反射/Unsafe/native 库)等可疑行为。
 - **运行时网络监控**:作为 Java Agent 挂到正在运行的服务器上,记录每个插件连了哪些域名/IP,用于排查已上线插件的可疑外连。
 
-同一个 JAR 兼顾两种用途:`java -jar` 做静态扫描,`-javaagent` 做运行时监控。
+提供图形界面和命令行两种用法:双击 jar(无参运行)打开界面,带参数则走命令行,方便接入脚本和 CI。同一个 JAR 还可作为 `-javaagent` 挂载做运行时监控。
 
 ## 检测能力
 
@@ -128,18 +128,17 @@ java -jar Mufu_ServerGuard.jar plugins/
 
 适用场景:**服务器已经运行、怀疑某个插件在偷偷联网**。静态扫描看不穿加密的 URL 字符串,但插件真正联网时得先解析域名——这一步骗不了人。
 
-三步走:
+两步走:
 
 ```bash
-# 1) 打印挂载命令
-java -jar Mufu_ServerGuard.jar --emit-agent-cmd
-
-# 2) 按提示挂到服务器启动命令上(需重启一次服务器)
+# 1) 把本工具作为 -javaagent 挂到服务器启动命令上(需重启一次服务器)
 java -javaagent:Mufu_ServerGuard.jar=out=mufu-net-events.jsonl -jar server.jar
 
-# 3) 运行一段时间后,分析采集到的日志
+# 2) 运行一段时间后,分析采集到的日志
 java -jar Mufu_ServerGuard.jar --monitor mufu-net-events.jsonl
 ```
+
+图形界面的「运行时监控」页签里也能一键生成挂载命令、选日志分析。
 
 工作原理:Agent 通过字节码插桩 hook DNS 解析(`InetAddress.getAllByName`)和 socket 连接,每次外连时抓调用栈、经 Bukkit 的 `PluginClassLoader` 归因到**具体插件**,写进日志。分析时按插件聚合,官方源(Mojang/Paper/GitHub 等,可在 `config.yml` 的 `monitor.allowlist` 配置)自动降噪,裸公网 IP、可疑动态域名等重点标出。
 
@@ -173,9 +172,9 @@ java -jar Mufu_ServerGuard.jar --monitor mufu-net-events.jsonl
 
 ```
 src/main/java/org/nft_server/
-  Main.java          入口:静态扫描 / monitor / --emit-agent-cmd 分发
+  Main.java          入口:无参启 GUI,带参走命令行(扫描 / monitor)
   cli/               config.yml 加载
-  core/              JAR 遍历、ASM 解析、分析器调度
+  core/              JAR 遍历、ASM 解析、分析器调度、ScanService 门面
   model/             风险等级、发现、方法特征、报告
   inject/            提权与命令执行检测(含过程间追踪)
   secman/            危险资源访问、危险调用表、加固器指纹
@@ -184,6 +183,7 @@ src/main/java/org/nft_server/
   agent/             运行时网络监控 Agent(premain + 字节码插桩)
   monitor/           网络事件日志读取与聚合
   report/            控制台 / JSON / HTML 报告
+  gui/               Swing 图形界面(扫描 / 监控 / 设置三页签)
 src/main/resources/config.yml   打包进 jar 的默认配置(首次运行释放到外部)
 ```
 
